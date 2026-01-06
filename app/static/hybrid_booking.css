@@ -1,0 +1,27 @@
+body {
+    background-color: white;
+}
+
+.content {
+    max-width: 800px;
+    margin: auto;
+    background-color: white;
+    padding: 10px;
+}
+
+.slotButton {
+    background-color: #ddd;
+    border: none;
+    color: black;
+    padding: 10px 15px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    margin: 4px 2px;
+    cursor: pointer;
+    border-radius: 14px;
+}
+
+.slotButton:hover {
+    background-color: #f1f1f1;
+}

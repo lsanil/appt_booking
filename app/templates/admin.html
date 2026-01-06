@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Appointment booking Admin Interface</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+</head>
+<body>
+<h1>Appointment Booking Admin Interface</h1>
+<div>
+<h2>Calendly Configuration</h2>
+    <label>Status: </label>
+    <label id="textCalendlyStatus">Unknown</label>
+    <br>
+    <a href="#" id="linkConfigureCalendly">Configure or re-configure Calendly</a>
+    <br>
+    <a href="javascript:void(0)" id="linkViewCalendlyConfig" style="display: none">View Calendly configuration</a>
+    <br>
+    <a href="/calendly/admin/clear-oauth-config" id="linkClearCalendlyConfig" style="display: none">Remove or reset configuration</a>
+    <div id="dialog" title="Calendly Configuration">
+        <label id="textCalendlyConfig" style="display: block; margin-top: 20px; white-space: pre-wrap; font-family: monospace"></label>
+    </div>
+    <br> <br>
+    <label id="textRegEventTypeMsg" style="display: none">Registered event type for appointment booking: </label>
+    <label id="textRegEventTypeState" style="display: none" data-eventUri="" data-eventName="" data-locationKind="" data-locationValue="">Unknown</label>
+    <br>
+    <br>
+    <a href="javascript:void(0)" id="linkViewEventTypes" style="display: none">Query event types to register/change for appointment booking</a>
+    <br>
+
+    <fieldset style="display: none" id="fsEventTypes">
+        <legend>Select an event type to register for appointment scheduling:</legend>
+    </fieldset>
+
+    <br>
+    <a href="javascript:void(0)" id="linkRegisterEventType" style="display: none">Register</a>
+</div>
+<script>
+
+    function showCalendlyConfig(jsonData) {
+        const jsonString = JSON.stringify(jsonData, null, 2);
+        $("#textCalendlyConfig").text(jsonString);
+        $("#dialog").dialog("open");
+    }
+
+    function getCsrfToken() {
+        // Try to get CSRF token from meta tag
+        const metaTag = document.querySelector('meta[name="csrf-token"]');
+        if (metaTag) {
+            return metaTag.getAttribute('content');
+        }
+        // Fallback: try to get from cookie (Flask-WTF default cookie name)
+        const cookieValue = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('csrf_token='));
+        return cookieValue ? cookieValue.split('=')[1] : '';
+    }
+
+    function handleAjaxError(response, context) {
+        console.error(`Error in ${context}:`, response);
+        const errorMsg = response.responseJSON ? JSON.stringify(response.responseJSON) : response.responseText;
+        alert(`Error ${context}: ${response.status} - ${errorMsg}`);
+        throw new Error(`Error ${context}: ${response.status} - ${errorMsg}`);
+    }
+
+    function getRegEventType() {
+        $.ajax({
+            url: '/calendly/admin/registered-event-type',
+            type: 'GET',
+            contentType: 'application/json; charset=utf-8',
+            dataType: 'json',
+            data: {}
+        }).done(function (response) {
+            const statusText = `${response.event_type} (duration: ${response.event_duration_in_mins} minutes, uri: ${response.event_type_uri})`
+            let e = $("#textRegEventTypeState")
+            e.text(statusText);
+            e.attr("data-eventUri", response.event_type_uri);
+            e.attr("data-eventName", response.event_type);
+            e.attr("data-locationKind", response.location_kind);
+            e.attr("data-locationValue", response.location_value);
+        }).fail(function (response) {
+            console.log(response);
+            if (response.status === 400 && response.responseJSON && response.responseJSON.error_code === "EventTypeNotRegistered") {
+                $("#textRegEventTypeState").text("Not registered");
+            } else {
+                $("#textRegEventTypeState").text("Unknown");
+                handleAjaxError(response, "GET /calendly/admin/registered-event-type");
+            }
+        }).always(function () {
+            console.log("complete");
+        });
+    }
+
+    $(function() {
+        //debugger;
+        $(document).ready(function() {
+
+            // Set up the dialog box
+            $("#dialog").dialog({
+                autoOpen: false,
+                modal: true,
+                width: 800,
+                height: 500
+            });
+
+            // get configuration status
+            $.ajax({
+                url: '/calendly/admin/oauth-status',
+                type: 'GET',
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json',
+                data: {}
+            }).done(function (response) {
+                $("#textCalendlyStatus").text(response.status);
+                if (response.status === "Configured") {
+                    $('#linkViewCalendlyConfig').show();
+                    $('#linkClearCalendlyConfig').show();
+                    $('#linkViewEventTypes').show();
+                    $('#textRegEventTypeMsg').show();
+                    $('#textRegEventTypeState').show();
+                }
+                $("#linkConfigureCalendly").prop("href", response.oauth_uri)
+                getRegEventType();
+            }).fail(function (response) {
+                console.log(response);
+                handleAjaxError(response, "GET /calendly/admin/oauth-status");
+            }).always(function () {
+                console.log("complete");
+            })
+        });
+
+        $("#linkViewCalendlyConfig").click(function(){
+            $.ajax({
+                url: '/calendly/admin/oauth-config',
+                type: 'GET',
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json',
+                data: {}
+            }).done(function (response) {
+                console.log(response);
+                showCalendlyConfig(response);
+            }).fail(function (response) {
+                handleAjaxError(response, "GET /calendly/admin/oauth-status");
+            }).always(function () {
+                console.log("complete");
+            });
+        });
+
+        $("#linkViewEventTypes").click(function(){
+            $.ajax({
+                url: '/calendly/admin/event-types',
+                type: 'GET',
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json',
+                data: {}
+            }).done(function (response) {
+                console.log(response);
+                const fs = $("#fsEventTypes");
+                fs.empty();
+                fs.append( $("<legend>", {text: "Select an event type to register for appointment scheduling:"}));
+                const e = $("#textRegEventTypeState")
+
+                for(let idx = 0; idx < response["event_types"].length; idx++) {
+                    const evtType = response["event_types"][idx];
+                    if (!evtType.active) {
+                        continue;
+                    }
+                    const radioVal = evtType.name
+                    const labelText = `${evtType.name} (duration: ${evtType.duration_minutes} minutes, uri: ${evtType.uri})`;
+
+                    const radioOption = $("<input>", {
+                        type: "radio",
+                        name: "rgEventType",
+                        value: radioVal,
+                        checked: e.attr("data-eventUri") === evtType.uri,
+                        id: `radio_eventType_${idx}_${evtType.name}`,
+                        "data-eventUri": evtType.uri,
+                        "data-eventName": evtType.name,
+                        "data-locationKind": "inbound_call",
+                        "data-locationValue": "", // supports only inbound_call for now
+                    })
+
+                    const radioLabel = $("<label>", {text: labelText, for: radioOption.attr("id")});
+                    fs.append(radioOption);
+                    fs.append(radioLabel)
+                    fs.append("<br>");
+                }
+
+                //setup event handler
+                $("input[name='rgEventType']").change(function(event) {
+                    $("#linkRegisterEventType").show()
+                });
+                fs.show()
+
+            }).fail(function (response) {
+                handleAjaxError(response, "GET /calendly/admin/event-types");
+            }).always(function () {
+                console.log("complete");
+            })
+        });
+
+        $("#linkRegisterEventType").click(function() {
+            const selectedOption = $("input[name='rgEventType']:checked");
+            console.log(`Selected value is ${selectedOption.val()}`);
+            const post_data = {
+                "event_type_uri": selectedOption.attr("data-eventUri"),
+                "location_kind": selectedOption.attr("data-locationKind"),
+                "location_value" : selectedOption.attr("data-locationValue"),
+            };
+
+            $.ajax({
+                url: '/calendly/admin/register-event-type',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                dataType: 'json',
+                headers: { 'X-CSRFToken': getCsrfToken() },
+                data: JSON.stringify(post_data)
+            }).done(function (response) {
+                console.log(response);
+                alert(`Event type ${selectedOption.attr("data-eventName")} registered successfully`);
+                $("#linkRegisterEventType").hide()
+            }).fail(function (response) {
+                handleAjaxError(response, "POST /calendly/admin/event-types");
+            }).always(function () {
+                console.log("complete");
+            })
+        });
+    });
+
+</script>
+<!--
+<a href="$$_CALENDLY_AUTHZ_ENDPOINT_$$">Click here to access token to Calendly</a><br>
+<a href="/calendly/api/event_types">Click here to get event types</a> <br>
+<a href="/calendly/oauth/token">Click here to get access token using refresh token</a> <br>
+<a href="/calendly/api/event/schedule">Click here to create an event</a> <br>
+<a href="/calendly/api/event/available-times">Click here to get an event availability times</a>
+-->
+
+</body>
+</html>

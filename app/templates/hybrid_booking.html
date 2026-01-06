@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Calendly - Hybrid API Integration</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='hybrid_booking.css') }}"></link>
+    <script src="{{ url_for('static', filename='hybrid_booking.js') }}"></script>
+
+    <!-- <link rel="stylesheet" href="/static/hybrid_booking.css"></link>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="/static/hybrid_booking.js"></script> -->
+</head>
+
+<body>
+    <div class="content">
+        <h1>Calendly - Hybrid API Integration</h1>
+        <table style="margin-left: 0; margin-right: auto; border-collapse: separate; border-spacing: 15px 5px;">
+            <tr>
+                <td><label for="firstName">First Name:</label> </td>
+                <td><input type="text" id="firstName" name="firstName" placeholder="Enter first name:" required></td>
+            </tr>
+            <tr>
+                <td><label for="lastName">Last Name:</label> </td>
+                <td><input type="text" id="lastName" name="lastName" placeholder="Enter last name:" required></td>
+            </tr>
+            <tr>
+                <td><label for="email">Email:</label> </td>
+                <td> <input type="email" id="email" name="email" placeholder="Enter email:" required> </td>
+            </tr>
+            <tr>
+                <td><label for="phone">Phone:</label></td>
+                <td><input type="tel" id="phone" name="phone" placeholder="Enter phone:" required></td>
+            </tr>
+        </table>
+
+        <table style="margin-left: 0; margin-right: auto; border-collapse: separate; border-spacing: 15px 5px;">
+            <tr>
+                <td></td>
+            </tr>
+            <tr>
+                <td><input type="button" id="getAvailabilityButton" value="Get meeting availability"></td>
+            </tr>
+        </table>
+        <br>
+        <table id="availabilityTable"
+            style="margin-left: 0; margin-right: auto; border-collapse: separate; border-spacing: 15px 5px;">
+        </table>
+        <br>
+        <br>
+        <table style="margin-left: 0; margin-right: auto; border-collapse: separate; border-spacing: 15px 5px;"
+            id="confirmationTable">
+            <tr>
+                <td><label for="selectedTimeText">Selected appointment time:</label></td>
+                <td><input type="text" name="selectedTimeText" id="selectedTimeText" placeholder="Pick a slot"
+                        disabled="disabled"></td>
+            </tr>
+            <tr>
+                <td><input type="button" name="confirmSlotButton" id="confirmSlotButton" value="Book appointment"></td>
+            </tr>
+        </table>
+
+    </div>
+</body>
+
+</html>

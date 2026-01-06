@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Page for Calendar Widget</title>
+     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; }
+    #timeSlots { display: none; } /* hidden until date is picked */
+    </style>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+</head>
+<body>
+
+<h2>Book an appointment</h2>
+
+<div class="form-group">
+    <label for="datepicker">Choose a Date:</label>
+    <input type="text" id="datepicker" readonly>
+</div>
+
+<div class="form-group" id="timeSlots">
+    <label for="timeSelect">Available Time Slots:</label>
+    <select id="timeSelect">
+        <!-- Time slots will be populated dynamically -->
+    </select>
+</div>
+
+<script>
+$(function() {
+    // Example static time slots (could be fetched from the server)
+    const timeSlots = [
+        "09:00 AM - 09:30 AM",
+        "09:30 AM - 10:00 AM",
+        "10:00 AM - 10:30 AM",
+        "11:00 AM - 11:30 AM",
+        "02:00 PM - 02:30 PM",
+        "03:00 PM - 03:30 PM"
+    ];
+
+    $("#datepicker").datepicker({
+        minDate: 0, // disable past dates
+        dateFormat: "yy-mm-dd",
+        onSelect: function(dateText) {
+            // Populate time slots when a date is selected
+            const $timeSelect = $("#timeSelect");
+            $timeSelect.empty(); // clear old options
+            timeSlots.forEach(slot => {
+                $timeSelect.append(new Option(slot, slot));
+            });
+            $("#timeSlots").slideDown();
+        },
+
+        onSelect1: function(dateText) {
+            $.getJSON("/get-timeslots", { date: dateText }, function(slots) {
+                const $timeSelect = $("#timeSelect").empty();
+                slots.forEach(slot => $timeSelect.append(new Option(slot, slot)));
+                $("#timeSlots").slideDown();
+            });
+        }
+    });
+});
+</script>
+
+</body>
+</html>
